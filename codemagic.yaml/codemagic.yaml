@@ -1,0 +1,31 @@
+workflows:
+  ios-unsigned:
+    name: iOS unsigned
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Unzip project files
+        script: |
+          unzip -o InspirationBox.zip
+          ls -la
+      - name: Decode app icon
+        script: |
+          base64 -D -i InspirationBox/Assets.xcassets/AppIcon.appiconset/icon-1024.png.b64 -o InspirationBox/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          test -f InspirationBox/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+      - name: Build app (unsigned)
+        script: |
+          xcodebuild -project InspirationBox.xcodeproj -scheme InspirationBox -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        script: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          echo "App found at: $APP_PATH"
+          test -n "$APP_PATH"
+          rm -rf Payload InspirationBox.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r InspirationBox.ipa Payload
+          ls -lh InspirationBox.ipa
+    artifacts:
+      - InspirationBox.ipa
